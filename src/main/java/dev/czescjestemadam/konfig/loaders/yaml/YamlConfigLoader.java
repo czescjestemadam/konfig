@@ -131,7 +131,7 @@ public class YamlConfigLoader extends AbstractConfigLoader {
 
 		final List<CommentLine> comments = new ArrayList<>();
 		for (final String comment : headerComments) {
-			comments.add(new CommentLine(Optional.empty(), Optional.empty(), comment, CommentType.BLOCK));
+			comments.add(YamlRepresenter.blockComment(comment));
 		}
 		comments.add(new CommentLine(Optional.empty(), Optional.empty(), "", CommentType.BLANK_LINE));
 		if (firstKey.getBlockComments() != null) {

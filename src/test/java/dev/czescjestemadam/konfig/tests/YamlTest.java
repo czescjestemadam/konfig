@@ -42,7 +42,7 @@ class YamlTest {
 		LOADER.save(path, config);
 
 		assertEquals(
-			"number: 0\nstr: str\nsection:\n  number: 1\n  str: str2\n#section comment\ncommented-section:\n  #value comment\n  value: v\n",
+			"number: 0\nstr: str\nsection:\n  number: 1\n  str: str2\n# section comment\ncommented-section:\n  # value comment\n  value: v\n",
 			Files.readString(path)
 		);
 	}
@@ -74,7 +74,7 @@ class YamlTest {
 		LOADER.save(path, NestedCommentsConfig.class);
 
 		assertEquals(
-			"#top\ntop: 1\nplain:\n  #inner\n  x: 2\n  deep:\n    #deep\n    y: 3\n",
+			"# top\ntop: 1\nplain:\n  # inner\n  x: 2\n  deep:\n    # deep\n    y: 3\n",
 			Files.readString(path)
 		);
 	}
@@ -84,7 +84,7 @@ class YamlTest {
 		final Path path = Path.of("src/test/resources/saved-header.yaml");
 		LOADER.save(path, HeaderConfig.class);
 
-		assertEquals("#header\n\n#first\nfirst: 1\nsecond: 2\n", Files.readString(path));
+		assertEquals("# header\n\n# first\nfirst: 1\nsecond: 2\n", Files.readString(path));
 	}
 
 	@Test

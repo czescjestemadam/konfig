@@ -29,15 +29,19 @@ public class YamlRepresenter extends StandardRepresenter {
 
 		if (configNode.comments() != null) {
 			keyNode.setBlockComments(Arrays.stream(configNode.comments())
-				.map(comment -> new CommentLine(
-					Optional.empty(),
-					Optional.empty(),
-					comment,
-					CommentType.BLOCK
-				))
+				.map(YamlRepresenter::blockComment)
 				.toList());
 		}
 
 		return new NodeTuple(keyNode, valueNode);
+	}
+
+	static CommentLine blockComment(String comment) {
+		return new CommentLine(
+			Optional.empty(),
+			Optional.empty(),
+			comment.isEmpty() ? comment : " " + comment,
+			CommentType.BLOCK
+		);
 	}
 }
