@@ -439,6 +439,10 @@ public abstract class AbstractConfigLoader implements ConfigLoader {
 		return comments.isEmpty() ? null : comments.toArray(String[]::new);
 	}
 
+	protected static String[] getHeaderComments(Class<?> configClass) {
+		return getStaticSectionComments(configClass);
+	}
+
 	private static String[] getStaticSectionComments(Class<?> cls) {
 		final Comment comment = cls.getAnnotation(Comment.class);
 		return comment != null ? comment.value() : null;

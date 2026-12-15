@@ -6,13 +6,20 @@ import dev.czescjestemadam.konfig.exceptions.ConfigLoaderException;
 import dev.czescjestemadam.konfig.loaders.AbstractConfigLoader;
 import dev.czescjestemadam.konfig.serializer.SerializerMappings;
 import org.snakeyaml.engine.v2.api.*;
+import org.snakeyaml.engine.v2.comments.CommentLine;
+import org.snakeyaml.engine.v2.comments.CommentType;
 import org.snakeyaml.engine.v2.common.FlowStyle;
+import org.snakeyaml.engine.v2.nodes.MappingNode;
+import org.snakeyaml.engine.v2.nodes.Node;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class YamlConfigLoader extends AbstractConfigLoader {
 	private static final LoadSettings LOAD_SETTINGS = LoadSettings.builder()
@@ -27,7 +34,8 @@ public class YamlConfigLoader extends AbstractConfigLoader {
 			.build();
 
 	private final Load loader = new Load(LOAD_SETTINGS);
-	private final Dump dumper = new Dump(DUMP_SETTINGS, new YamlRepresenter(DUMP_SETTINGS));
+	private final YamlRepresenter representer = new YamlRepresenter(DUMP_SETTINGS);
+	private final Dump dumper = new Dump(DUMP_SETTINGS, representer);
 
 	public YamlConfigLoader(SerializerMappings mappings) {
 		super(mappings);
@@ -46,7 +54,7 @@ public class YamlConfigLoader extends AbstractConfigLoader {
 	protected void save(Path path, Class<? extends Config> configClass, Config config) {
 		final Map<Object, Object> data = saveData(configClass, config);
 
-		saveYamlData(path, data);
+		saveYamlData(path, data, getHeaderComments(configClass));
 	}
 
 	protected Map<?, ?> loadYamlData(Path path) {
@@ -71,6 +79,10 @@ public class YamlConfigLoader extends AbstractConfigLoader {
 	}
 
 	protected void saveYamlData(Path path, Object data) {
+		saveYamlData(path, data, null);
+	}
+
+	protected void saveYamlData(Path path, Object data, String[] headerComments) {
 		final Path parent = path.toAbsolutePath().getParent();
 		if (parent != null) {
 			try {
@@ -86,7 +98,7 @@ public class YamlConfigLoader extends AbstractConfigLoader {
 					Files.newOutputStream(tempPath),
 					StandardCharsets.UTF_8
 			)) {
-				dumper.dump(data, writer);
+				dumper.dumpNode(representWithHeader(data, headerComments), writer);
 			}
 
 			try {
@@ -103,5 +115,30 @@ public class YamlConfigLoader extends AbstractConfigLoader {
 
 			throw new ConfigLoaderException("Failed to save config", e);
 		}
+	}
+
+	private Node representWithHeader(Object data, String[] headerComments) {
+		final Node node = representer.represent(data);
+		if (
+			headerComments == null ||
+				!(node instanceof MappingNode mappingNode) ||
+				mappingNode.getValue().isEmpty()
+		) {
+			return node;
+		}
+
+		final Node firstKey = mappingNode.getValue().get(0).getKeyNode();
+
+		final List<CommentLine> comments = new ArrayList<>();
+		for (final String comment : headerComments) {
+			comments.add(new CommentLine(Optional.empty(), Optional.empty(), comment, CommentType.BLOCK));
+		}
+		comments.add(new CommentLine(Optional.empty(), Optional.empty(), "", CommentType.BLANK_LINE));
+		if (firstKey.getBlockComments() != null) {
+			comments.addAll(firstKey.getBlockComments());
+		}
+
+		firstKey.setBlockComments(comments);
+		return node;
 	}
 }

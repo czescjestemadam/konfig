@@ -80,6 +80,14 @@ class YamlTest {
 	}
 
 	@Test
+	void saveHeaderComment() throws IOException {
+		final Path path = Path.of("src/test/resources/saved-header.yaml");
+		LOADER.save(path, HeaderConfig.class);
+
+		assertEquals("#header\n\n#first\nfirst: 1\nsecond: 2\n", Files.readString(path));
+	}
+
+	@Test
 	void loadSerializable() {
 		MAPPINGS.with(ExampleSerializable.class, ExampleSerializable.SERIALIZER);
 		assertNotNull(MAPPINGS.get(ExampleSerializable.class));
@@ -155,6 +163,13 @@ class YamlTest {
 				public static int y = 3;
 			}
 		}
+	}
+
+	@Comment("header")
+	public static class HeaderConfig implements Config {
+		@Comment("first")
+		public static int first = 1;
+		public static int second = 2;
 	}
 
 	@ConfigPath(YAML_PATH)
